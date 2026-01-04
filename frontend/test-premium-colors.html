@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Premium Colors Test</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: Arial, sans-serif;
+            background: #1a1a1a;
+            color: white;
+        }
+
+        h1 {
+            color: #4CAF50;
+        }
+
+        .status {
+            padding: 20px;
+            background: #2a2a2a;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+
+        .color-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .color-card {
+            padding: 15px;
+            background: #333;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .color-circle {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            margin: 0 auto 10px;
+            border: 3px solid #555;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>🎨 Premium Colors Test Page</h1>
+
+    <div class="status">
+        <h2>Status:</h2>
+        <p id="status">Loading...</p>
+    </div>
+
+    <div id="color-grid" class="color-grid"></div>
+
+    <script>
+        console.log('🚨🚨🚨 TEST PAGE LOADED! 🚨🚨🚨');
+        console.log('Timestamp:', new Date().toISOString());
+
+        // Premium colors
+        const premiumColors = [
+            { name: 'Frozen Metallic Blue', hexCode: '#4A6F8F', price: 850 },
+            { name: 'Rose Quartz Metallic', hexCode: '#B76E79', price: 920 },
+            { name: 'Emerald Performance Green', hexCode: '#0F4D3F', price: 950 },
+            { name: 'Pearl Glacier White', hexCode: '#EDEFF2', price: 800 },
+            { name: 'Obsidian Black Crystal', hexCode: '#111214', price: 1000 },
+            { name: 'Molten Copper Metallic', hexCode: '#9C4A1A', price: 880 },
+            { name: 'Midnight Sapphire Metallic', hexCode: '#0E2A47', price: 920 },
+            { name: 'Graphite Shadow Grey', hexCode: '#4B4F54', price: 890 },
+            { name: 'Champagne Silver Pearl', hexCode: '#C7BEB0', price: 870 },
+            { name: 'Crimson Velocity Red', hexCode: '#8E1B1B', price: 940 }
+        ];
+
+        console.log('✅ Premium colors loaded:', premiumColors.length);
+
+        document.getElementById('status').innerHTML = `
+            <strong>✅ SUCCESS!</strong><br>
+            Loaded ${premiumColors.length} premium colors<br>
+            Timestamp: ${new Date().toLocaleString()}
+        `;
+
+        const grid = document.getElementById('color-grid');
+        premiumColors.forEach(color => {
+            const card = document.createElement('div');
+            card.className = 'color-card';
+            card.innerHTML = `
+                <div class="color-circle" style="background-color: ${color.hexCode};"></div>
+                <div><strong>${color.name}</strong></div>
+                <div>$${color.price}</div>
+            `;
+            grid.appendChild(card);
+        });
+    </script>
+</body>
+
+</html>

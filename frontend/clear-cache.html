@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clear Cache - Car Modify Expert</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 40px;
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .container {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 500px;
+            text-align: center;
+        }
+
+        h1 {
+            color: #667eea;
+            margin-bottom: 20px;
+        }
+
+        .status {
+            padding: 20px;
+            background: #f0f0f0;
+            border-radius: 10px;
+            margin: 20px 0;
+            font-size: 18px;
+        }
+
+        .success {
+            background: #d4edda;
+            color: #155724;
+            border: 2px solid #c3e6cb;
+        }
+
+        button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin: 10px;
+            transition: all 0.3s;
+        }
+
+        button:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .info {
+            background: #fff3cd;
+            color: #856404;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+            border: 2px solid #ffeaa7;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>🔧 Cache Cleaner</h1>
+
+        <div class="info">
+            <strong>⚠️ Problem:</strong> Browser is loading old cached data with wrong model path.
+        </div>
+
+        <div class="status" id="status">
+            Click the button below to clear cache
+        </div>
+
+        <button onclick="clearCache()">🗑️ Clear Cache Now</button>
+        <button onclick="goToCustomize()">🚗 Go to Customization</button>
+
+        <script>
+            function clearCache() {
+                // Clear localStorage
+                localStorage.clear();
+
+                // Clear sessionStorage
+                sessionStorage.clear();
+
+                // Update status
+                document.getElementById('status').className = 'status success';
+                document.getElementById('status').innerHTML = `
+                    <strong>✅ SUCCESS!</strong><br>
+                    Cache cleared successfully!<br>
+                    <small>Timestamp: ${new Date().toLocaleString()}</small>
+                `;
+
+                console.log('✅ Cache cleared!');
+                console.log('localStorage:', localStorage.length, 'items');
+                console.log('sessionStorage:', sessionStorage.length, 'items');
+            }
+
+            function goToCustomize() {
+                window.location.href = '/customize-main.html?car=bmw-m3';
+            }
+        </script>
+    </div>
+</body>
+
+</html>

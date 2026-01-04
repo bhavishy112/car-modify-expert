@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Select Parts - Car Modify Expert</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        /* Parts Selection Layout - Simplified Design */
+        .customize-parts-container {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            background: white;
+        }
+
+        /* Top 80% - 3D Viewer Section */
+        .viewer-section {
+            flex: 80;
+            position: relative;
+            background: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100vw;
+            margin-left: calc(-50vw + 50%);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        #canvas-container {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+        }
+
+        /* Bottom 20% - Parts Selection Section */
+        .parts-selection-section {
+            flex: 20;
+            background: rgb(9, 9, 9);
+            border-top: 1px solid rgba(72, 175, 101, 0.5);
+            display: flex;
+            flex-direction: column;
+            padding: 0.75rem 1.5rem 1rem 1.5rem;
+            box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.15);
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.75rem;
+            flex-shrink: 0;
+        }
+
+        .back-button {
+            padding: 0.5rem 1rem;
+            background: #B37B7B;
+            border: none;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 0.85rem;
+            color: white;
+            cursor: pointer;
+            transition: opacity 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            box-shadow: 0 2px 8px rgba(179, 123, 123, 0.3);
+        }
+
+        .back-button:hover {
+            opacity: 0.9;
+        }
+
+        /* Categories Grid - Simple Design */
+        .parts-categories-grid {
+            display: flex;
+            flex-wrap: nowrap;
+            gap: 0.75rem;
+            max-width: 1400px;
+            margin: 0 auto;
+            width: 100%;
+            overflow-x: auto;
+            overflow-y: visible;
+            padding-bottom: 0.5rem;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(179, 123, 123, 0.5) transparent;
+        }
+
+        .parts-categories-grid::-webkit-scrollbar {
+            height: 5px;
+        }
+
+        .parts-categories-grid::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.05);
+            border-radius: 10px;
+        }
+
+        .parts-categories-grid::-webkit-scrollbar-thumb {
+            background: #B37B7B;
+            border-radius: 10px;
+        }
+
+        .category-card {
+            background: white;
+            border: 2px solid #f0f0f0;
+            border-radius: 12px;
+            padding: 0.75rem 0.5rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+            min-width: 85px;
+            flex-shrink: 0;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+        }
+
+        .category-card:hover {
+            border-color: #B37B7B;
+            box-shadow: 0 4px 12px rgba(179, 123, 123, 0.2);
+        }
+
+        .category-icon {
+            font-size: 1.75rem;
+            margin-bottom: 0.4rem;
+        }
+
+        .category-name {
+            font-weight: 700;
+            color: #2d3748;
+            font-size: 0.8rem;
+            text-transform: capitalize;
+        }
+
+        /* Parts List Grid - Simple Design */
+        .parts-list-grid {
+            display: flex;
+            flex-wrap: nowrap;
+            gap: 0.75rem;
+            max-width: 1400px;
+            margin: 0 auto;
+            width: 100%;
+            overflow-x: auto;
+            overflow-y: visible;
+            padding-bottom: 0.5rem;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(179, 123, 123, 0.5) transparent;
+        }
+
+        .parts-list-grid::-webkit-scrollbar {
+            height: 5px;
+        }
+
+        .parts-list-grid::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.05);
+            border-radius: 10px;
+        }
+
+        .parts-list-grid::-webkit-scrollbar-thumb {
+            background: #B37B7B;
+            border-radius: 10px;
+        }
+
+        .part-item-card {
+            background: white;
+            border: 2px solid #f0f0f0;
+            border-radius: 12px;
+            padding: 0.75rem 0.5rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+            position: relative;
+            min-width: 95px;
+            flex-shrink: 0;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+        }
+
+        .part-item-card:hover {
+            border-color: #B37B7B;
+            box-shadow: 0 4px 12px rgba(179, 123, 123, 0.2);
+        }
+
+        .part-item-card.active {
+            background: #B37B7B;
+            color: white;
+            border-color: #B37B7B;
+            box-shadow: 0 4px 15px rgba(179, 123, 123, 0.4);
+        }
+
+        .part-item-card.active::after {
+            content: '✓';
+            position: absolute;
+            top: 0.5rem;
+            right: 0.5rem;
+            width: 22px;
+            height: 22px;
+            background: white;
+            color: #B37B7B;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            font-size: 0.85rem;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+        }
+
+        .part-icon {
+            font-size: 1.75rem;
+            margin-bottom: 0.4rem;
+        }
+
+        .part-name {
+            font-weight: 700;
+            margin-bottom: 0.4rem;
+            font-size: 0.75rem;
+            line-height: 1.2;
+            color: #2d3748;
+            display: block;
+        }
+
+        .part-item-card.active .part-name {
+            color: white;
+        }
+
+        .part-price {
+            font-weight: 800;
+            font-size: 0.8rem;
+            color: #B37B7B;
+        }
+
+        .part-item-card.active .part-price {
+            color: white;
+        }
+
+        /* Navigation breadcrumb */
+        .breadcrumb {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 1rem;
+            font-weight: 700;
+            color: #B37B7B;
+        }
+
+        .breadcrumb-link {
+            color: #B37B7B;
+            cursor: pointer;
+            text-decoration: none;
+            border-bottom: 2px solid transparent;
+            transition: border-color 0.2s;
+        }
+
+        .breadcrumb-link:hover {
+            border-bottom-color: #B37B7B;
+        }
+
+        /* Hidden class */
+        .hidden {
+            display: none !important;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .parts-selection-section {
+                padding: 0.5rem 1rem 0.75rem 1rem;
+            }
+
+            .parts-categories-grid,
+            .parts-list-grid {
+                gap: 0.5rem;
+            }
+
+            .category-card,
+            .part-item-card {
+                min-width: 75px;
+            }
+
+            .category-icon,
+            .part-icon {
+                font-size: 1.5rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Header - HIDDEN -->
+    <header class="header" style="display: none;">
+        <div class="container">
+            <div class="logo">Car Modify Expert</div>
+            <ul class="nav-menu">
+                <li><a href="car-select.html">← Back to Cars</a></li>
+                <li>
+                    <div class="user-profile">
+                        <span id="user-initial">U</span>
+                    </div>
+                </li>
+            </ul>
+        </div>
+    </header>
+
+    <!-- Parts Selection Container -->
+    <div class="customize-parts-container">
+
+        <!-- Top 75% - 3D Viewer Section -->
+        <div class="viewer-section">
+            <!-- 3D Canvas Container -->
+            <div id="canvas-container"></div>
+
+
+        </div>
+
+        <!-- Bottom 25% - Parts Selection Section -->
+        <div class="parts-selection-section">
+            <div class="section-header">
+                <div class="breadcrumb" id="breadcrumb">
+                    <span>🔧 Select Parts</span>
+                </div>
+                <button class="back-button" onclick="goBack()">
+                    <span>←</span>
+                    <span>Back to Main</span>
+                </button>
+            </div>
+
+            <!-- Categories Grid (Level 1) -->
+            <div class="parts-categories-grid" id="categories-grid">
+                <!-- Categories will be loaded dynamically -->
+            </div>
+
+            <!-- Parts List Grid (Level 2) -->
+            <div class="parts-list-grid hidden" id="parts-grid">
+                <!-- Parts will be loaded dynamically -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Three.js Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+
+    <!-- Custom Scripts -->
+    <script src="js/customization-state.js"></script>
+    <script src="js/3d-viewer.js"></script>
+    <script src="js/customize-parts.js"></script>
+</body>
+
+</html>

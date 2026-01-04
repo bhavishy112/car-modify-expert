@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Summary - Car Modify Expert</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="container">
+            <div class="logo">Car Modify Expert</div>
+            <ul class="nav-menu">
+                <li>
+                    <div class="user-profile">
+                        <span id="user-initial">U</span>
+                    </div>
+                </li>
+            </ul>
+        </div>
+    </header>
+
+    <!-- Summary Section -->
+    <section class="container" style="padding: 3rem 1.5rem; max-width: 900px;">
+        <div style="text-align: center; margin-bottom: 2rem;">
+            <h1 style="font-size: 2.5rem; font-weight: 700; margin-bottom: 0.5rem;">Customization Summary</h1>
+            <p style="font-size: 1.1rem; color: var(--text-gray);">Review your selections before booking</p>
+        </div>
+
+        <div
+            style="background: var(--white); border: 1px solid var(--medium-gray); border-radius: var(--radius-lg); padding: 2.5rem; box-shadow: var(--shadow-md);">
+            <h2 style="margin-bottom: 2rem; font-size: 1.75rem;" id="car-name">Loading...</h2>
+
+            <!-- Selected Color -->
+            <div style="margin-bottom: 2rem;">
+                <h3 style="margin-bottom: 1rem; font-size: 1.2rem;">Selected Color</h3>
+                <div style="display: flex; align-items: center; gap: 1.5rem;">
+                    <div id="summary-color"
+                        style="width: 60px; height: 60px; border-radius: 50%; border: 3px solid var(--medium-gray);">
+                    </div>
+                    <div>
+                        <p style="font-weight: 700; font-size: 1.1rem;" id="summary-color-name">-</p>
+                        <p style="color: var(--accent-blue); font-weight: 600;" id="summary-color-price">$0</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Selected Parts -->
+            <div style="margin-bottom: 2rem;">
+                <h3 style="margin-bottom: 1rem; font-size: 1.2rem;">Selected Parts</h3>
+                <div id="summary-parts"></div>
+            </div>
+
+            <!-- Price Breakdown -->
+            <div style="background: var(--light-gray); padding: 1.5rem; border-radius: var(--radius-md);">
+                <h3 style="margin-bottom: 1rem; font-size: 1.2rem;">Price Breakdown</h3>
+                <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+                    <div style="display: flex; justify-content: space-between; color: var(--text-gray);">
+                        <span>Base Price:</span>
+                        <span id="breakdown-base">$0</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; color: var(--text-gray);">
+                        <span>Color:</span>
+                        <span id="breakdown-color">$0</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; color: var(--text-gray);">
+                        <span>Parts:</span>
+                        <span id="breakdown-parts">$0</span>
+                    </div>
+                    <hr style="margin: 0.5rem 0; border: none; border-top: 2px solid var(--medium-gray);">
+                    <div style="display: flex; justify-content: space-between; font-size: 1.5rem; font-weight: 800;">
+                        <span>Total:</span>
+                        <span style="color: var(--accent-blue);" id="breakdown-total">$0</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div style="display: flex; gap: 1rem; margin-top: 2rem;">
+                <button id="back-btn" class="btn btn-outline" style="flex: 1;">← Back</button>
+                <button id="book-btn" class="btn btn-primary" style="flex: 1;">Proceed to Booking</button>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        const token = localStorage.getItem('token');
+        const user = JSON.parse(localStorage.getItem('user') || '{}');
+
+        if (!token) window.location.href = 'login.html';
+
+        if (user.name) document.getElementById('user-initial').textContent = user.name.charAt(0).toUpperCase();
+
+        const customization = JSON.parse(localStorage.getItem('currentCustomization') || '{}');
+
+        if (!customization.car) {
+            alert('No customization found!');
+            window.location.href = 'select-car.html';
+        }
+
+        document.getElementById('car-name').textContent = `${customization.car.brand} ${customization.car.model} (${customization.car.year})`;
+        document.getElementById('breakdown-base').textContent = `$${customization.car.basePrice.toLocaleString()}`;
+
+        if (customization.selectedColor) {
+            document.getElementById('summary-color').style.backgroundColor = customization.selectedColor.hexCode;
+            document.getElementById('summary-color-name').textContent = customization.selectedColor.name;
+            document.getElementById('summary-color-price').textContent = `+$${customization.selectedColor.price.toLocaleString()}`;
+            document.getElementById('breakdown-color').textContent = `$${customization.selectedColor.price.toLocaleString()}`;
+        }
+
+        const partsContainer = document.getElementById('summary-parts');
+        let partsTotal = 0;
+
+        if (customization.selectedParts && customization.selectedParts.length > 0) {
+            customization.selectedParts.forEach(part => {
+                partsTotal += part.price;
+                const partDiv = document.createElement('div');
+                partDiv.style.cssText = 'display: flex; justify-content: space-between; padding: 0.75rem; background: var(--light-gray); border-radius: var(--radius-sm); margin-bottom: 0.5rem;';
+                partDiv.innerHTML = `
+          <span style="font-weight: 600;">${part.category}: ${part.name}</span>
+          <span style="font-weight: 700; color: var(--accent-blue);">+$${part.price.toLocaleString()}</span>
+        `;
+                partsContainer.appendChild(partDiv);
+            });
+        } else {
+            partsContainer.innerHTML = '<p style="color: var(--text-gray); text-align: center; padding: 1rem;">No parts selected</p>';
+        }
+
+        document.getElementById('breakdown-parts').textContent = `$${partsTotal.toLocaleString()}`;
+        document.getElementById('breakdown-total').textContent = `$${customization.totalPrice.toLocaleString()}`;
+
+        document.getElementById('back-btn').addEventListener('click', () => {
+            window.location.href = `customize.html?id=${customization.car._id}`;
+        });
+
+        document.getElementById('book-btn').addEventListener('click', () => {
+            window.location.href = 'booking.html';
+        });
+    </script>
+</body>
+
+</html>

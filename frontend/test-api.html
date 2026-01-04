@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>API Test</title>
+    <style>
+        body {
+            font-family: monospace;
+            padding: 20px;
+            background: #1a1a1a;
+            color: #0f0;
+        }
+
+        pre {
+            background: #000;
+            padding: 15px;
+            border-radius: 5px;
+            overflow: auto;
+        }
+
+        h2 {
+            color: #0ff;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>🔍 API Response Test</h1>
+    <h2>Testing: /api/cars/bmw-m3</h2>
+    <pre id="output">Loading...</pre>
+
+    <script>
+        async function testAPI() {
+            try {
+                const response = await fetch('http://localhost:5000/api/cars/bmw-m3');
+                const data = await response.json();
+
+                document.getElementById('output').textContent = JSON.stringify(data, null, 2);
+
+                console.log('API Response:', data);
+                if (data.success && data.data) {
+                    console.log('Model Path:', data.data.modelPath);
+                    console.log('Colors:', data.data.colors);
+                }
+            } catch (error) {
+                document.getElementById('output').textContent = 'Error: ' + error.message;
+                console.error('API Error:', error);
+            }
+        }
+
+        testAPI();
+    </script>
+</body>
+
+</html>

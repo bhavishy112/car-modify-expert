@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Select Car - Car Modify Expert</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="container">
+            <div class="logo">Car Modify Expert</div>
+            <ul class="nav-menu">
+                <li><a href="index.html">Home</a></li>
+                <li><a href="select-car.html">Select Car</a></li>
+                <li>
+                    <div class="user-profile">
+                        <span id="user-initial">U</span>
+                    </div>
+                </li>
+            </ul>
+        </div>
+    </header>
+
+    <!-- Page Header -->
+    <section style="padding: 3rem 0; background: var(--white);">
+        <div class="container text-center">
+            <h1 style="font-size: 3rem; font-weight: 700; margin-bottom: 1rem;">Choose Your Car</h1>
+            <p style="font-size: 1.2rem; color: var(--text-gray);">Select a car to start customizing</p>
+        </div>
+    </section>
+
+    <!-- Search Bar -->
+    <div class="search-container">
+        <div class="search-bar">
+            <input type="text" id="search-input" placeholder="Search by car name..." onkeyup="filterCars()">
+        </div>
+    </div>
+
+    <!-- Cars Grid -->
+    <section class="container" style="padding: 2rem 1.5rem; min-height: 50vh;">
+        <div id="loading" style="text-align: center; padding: 4rem;">
+            <div class="loading" style="margin: 0 auto;"></div>
+            <p style="margin-top: 1.5rem; color: var(--text-gray);">Loading cars...</p>
+        </div>
+
+        <div id="cars-container" class="car-grid" style="display: none;"></div>
+
+        <div id="error-message" style="display: none; text-align: center; padding: 4rem;">
+            <p style="color: var(--error-red); font-size: 1.2rem; font-weight: 600;">Failed to load cars. Please try
+                again.</p>
+            <button onclick="location.reload()" class="btn btn-primary" style="margin-top: 2rem;">Retry</button>
+        </div>
+    </section>
+
+    <script src="js/car.js"></script>
+    <script>
+        // Check authentication
+        const token = localStorage.getItem('token');
+        const user = JSON.parse(localStorage.getItem('user') || '{}');
+
+        if (!token) {
+            window.location.href = 'login.html';
+        }
+
+        if (user.name) {
+            document.getElementById('user-initial').textContent = user.name.charAt(0).toUpperCase();
+        }
+
+        loadCars();
+
+        function filterCars() {
+            const searchTerm = document.getElementById('search-input').value.toLowerCase();
+            const carCards = document.querySelectorAll('.car-card');
+
+            carCards.forEach(card => {
+                const carName = card.querySelector('.car-name').textContent.toLowerCase();
+                if (carName.includes(searchTerm)) {
+                    card.style.display = 'block';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+        }
+    </script>
+</body>
+
+</html>

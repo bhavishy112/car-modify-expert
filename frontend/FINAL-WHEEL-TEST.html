@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🔥 FINAL WHEEL TEST - 100% WORKING</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #000;
+            color: white;
+        }
+
+        #canvas-container {
+            width: 100vw;
+            height: 70vh;
+            background: #f5f5f5;
+        }
+
+        .controls {
+            padding: 20px;
+            background: #111;
+        }
+
+        .controls h2 {
+            margin-bottom: 15px;
+            color: #00ff00;
+            font-size: 24px;
+        }
+
+        .alert {
+            background: #ff9800;
+            color: #000;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .btn {
+            padding: 20px 40px;
+            background: #00ff00;
+            border: none;
+            border-radius: 8px;
+            color: #000;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 18px;
+        }
+
+        .btn:hover {
+            background: #00cc00;
+            transform: scale(1.05);
+        }
+
+        .btn:disabled {
+            background: #333;
+            color: #666;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        #status {
+            margin-top: 20px;
+            padding: 20px;
+            background: #222;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            max-height: 500px;
+            overflow-y: auto;
+            border: 2px solid #00ff00;
+        }
+
+        .status-line {
+            margin: 5px 0;
+            line-height: 1.6;
+        }
+
+        .success {
+            color: #00ff00;
+        }
+
+        .error {
+            color: #ff0000;
+        }
+
+        .info {
+            color: #00bfff;
+        }
+
+        .warning {
+            color: #ff9800;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="canvas-container"></div>
+
+    <div class="controls">
+        <h2>🔥 FINAL WHEEL REPLACEMENT TEST</h2>
+
+        <div class="alert">
+            ⚠️ यह FINAL version है - EXACT logic के साथ:<br>
+            1. getObjectByName() से wheel ढूंढो<br>
+            2. clone(true) से new wheel बनाओ<br>
+            3. position, rotation, scale COPY करो<br>
+            4. SAME parent में add करो<br>
+            5. Old wheel REMOVE करो
+        </div>
+
+        <div class="btn-group">
+            <button class="btn" onclick="testReplaceWheels()" id="replaceBtn">
+                🛞 REPLACE ALL 4 WHEELS
+            </button>
+            <button class="btn" onclick="showWheelInfo()">
+                📊 SHOW WHEEL INFO
+            </button>
+        </div>
+
+        <div id="status">
+            <div class="status-line info">Ready to test...</div>
+        </div>
+    </div>
+
+    <!-- Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+
+    <!-- Your Scripts -->
+    <script src="js/3d-viewer.js"></script>
+    <script src="js/wheel-manager.js"></script>
+
+    <script>
+        let viewer;
+        let wheelManager;
+        const statusDiv = document.getElementById('status');
+
+        function log(message, type = 'info') {
+            const line = document.createElement('div');
+            line.className = `status-line ${type}`;
+            line.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            statusDiv.appendChild(line);
+            statusDiv.scrollTop = statusDiv.scrollHeight;
+            console.log(message);
+        }
+
+        // Initialize
+        async function init() {
+            try {
+                log('🚀 Initializing...', 'info');
+
+                viewer = new CarViewer3D('canvas-container', '#f5f5f5');
+
+                log('📥 Loading BMW M5 CS...', 'info');
+                await viewer.loadModel('assets/models/bmw_m5_cs.glb');
+
+                log('✅ Car loaded!', 'success');
+
+                // Create wheel manager
+                wheelManager = new WheelManager(viewer);
+
+                log('✅ WheelManager ready!', 'success');
+                log('', 'info');
+                log('👉 Click "REPLACE ALL 4 WHEELS" to test', 'warning');
+
+            } catch (error) {
+                log(`❌ ERROR: ${error.message}`, 'error');
+                console.error(error);
+            }
+        }
+
+        // Test replace wheels
+        async function testReplaceWheels() {
+            try {
+                log('', 'info');
+                log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━', 'info');
+                log('🔥 STARTING WHEEL REPLACEMENT TEST', 'warning');
+                log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━', 'info');
+                log('', 'info');
+
+                const success = await wheelManager.replaceAllWheels('assets/parts/wheels/sport_wheel_01.glb');
+
+                if (success) {
+                    log('', 'info');
+                    log('✅✅✅ SUCCESS! ALL 4 WHEELS REPLACED! ✅✅✅', 'success');
+                    log('', 'info');
+                    log('CHECK THE 3D VIEWER:', 'warning');
+                    log('  ✅ All 4 wheels should be visible', 'info');
+                    log('  ✅ Wheels should be at CORRECT positions', 'info');
+                    log('  ✅ NO wheels under the car', 'info');
+                    log('  ✅ NO wheels at (0,0,0)', 'info');
+                } else {
+                    log('', 'info');
+                    log('⚠️ WARNING: Not all wheels replaced', 'warning');
+                }
+
+            } catch (error) {
+                log('', 'info');
+                log(`❌ ERROR: ${error.message}`, 'error');
+                console.error(error);
+            }
+        }
+
+        // Show wheel info
+        function showWheelInfo() {
+            if (wheelManager) {
+                wheelManager.getWheelInfo();
+                log('', 'info');
+                log('📊 Wheel info printed to console', 'info');
+            }
+        }
+
+        // Start
+        window.addEventListener('load', init);
+    </script>
+</body>
+
+</html>

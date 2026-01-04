@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Select Your Car - Car Modify Expert</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #FFFFFF;
+            color: #333333;
+            overflow-x: hidden;
+        }
+
+        /* Navbar */
+        .navbar {
+            position: fixed;
+            top: 0;
+            width: 100%;
+            background: #ffffff;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            padding: 1.2rem 0;
+            z-index: 1000;
+        }
+
+        .nav-container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 0 3rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 900;
+            color: #5696DB;
+            text-decoration: none;
+        }
+
+        .nav-menu {
+            display: flex;
+            gap: 2.5rem;
+            list-style: none;
+            align-items: center;
+        }
+
+        .nav-menu a {
+            color: #666666;
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 0.95rem;
+            transition: all 0.3s;
+        }
+
+        .nav-menu a:hover {
+            color: #5696DB;
+        }
+
+        /* Main Container */
+        .main-container {
+            display: flex;
+            margin-top: 80px;
+            min-height: calc(100vh - 80px);
+        }
+
+        /* Left Sidebar - Car Details */
+        .car-details-sidebar {
+            width: 400px;
+            background: #ffffff;
+            box-shadow: 2px 0 10px rgba(0, 0, 0, 0.1);
+            padding: 2rem;
+            position: fixed;
+            left: -400px;
+            top: 80px;
+            height: calc(100vh - 80px);
+            overflow-y: auto;
+            transition: left 0.4s ease;
+            z-index: 100;
+        }
+
+        .car-details-sidebar.active {
+            left: 0;
+        }
+
+        .close-sidebar {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #666;
+            padding: 0.5rem;
+        }
+
+        .close-sidebar:hover {
+            color: #00a8ff;
+        }
+
+        .sidebar-car-image {
+            width: 100%;
+            height: 200px;
+            object-fit: contain;
+            background: #81A2E6;
+            border-radius: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .sidebar-car-name {
+            font-size: 2rem;
+            font-weight: 800;
+            color: #5696DB;
+            margin-bottom: 0.5rem;
+        }
+
+        .sidebar-car-model {
+            font-size: 1.2rem;
+            color: #666;
+            margin-bottom: 2rem;
+        }
+
+        .detail-section {
+            margin-bottom: 2rem;
+        }
+
+        .detail-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+        }
+
+        .detail-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        .detail-item {
+            background: #81A2E6;
+            padding: 1rem;
+            border-radius: 0.5rem;
+        }
+
+        .detail-label {
+            font-size: 0.85rem;
+            color: #666;
+            margin-bottom: 0.3rem;
+        }
+
+        .detail-value {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #333;
+        }
+
+        .sidebar-select-btn {
+            width: 100%;
+            padding: 0.8rem;
+            background: #5696DB;
+            color: #ffffff;
+            border: none;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 2rem;
+            text-decoration: none;
+            display: block;
+            text-align: center;
+        }
+
+        .sidebar-select-btn:hover {
+            background: #4580C5;
+            transform: translateY(-2px);
+        }
+
+        /* Content Area */
+        .content-area {
+            flex: 1;
+            padding: 3rem;
+            transition: margin-left 0.4s ease;
+        }
+
+        .content-area.shifted {
+            margin-left: 400px;
+        }
+
+        .page-header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        .page-title {
+            font-size: 3rem;
+            font-weight: 900;
+            color: #5696DB;
+            margin-bottom: 1rem;
+        }
+
+        .search-container {
+            max-width: 600px;
+            margin: 0 auto 2rem;
+            position: relative;
+        }
+
+        .search-box {
+            width: 100%;
+            padding: 1.2rem 3rem 1.2rem 1.5rem;
+            background: #ffffff;
+            border: 2px solid #e0e0e0;
+            border-radius: 3rem;
+            color: #333;
+            font-size: 1.1rem;
+            outline: none;
+            transition: all 0.3s;
+        }
+
+        .search-box::placeholder {
+            color: #999;
+        }
+
+        .search-box:focus {
+            border-color: #5696DB;
+        }
+
+        .search-icon {
+            position: absolute;
+            right: 1.5rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #999;
+            font-size: 1.3rem;
+        }
+
+        /* Cars Grid */
+        .cars-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 2rem;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* Car Card */
+        .car-card {
+            background: #ffffff;
+            border-radius: 1.5rem;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .car-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(86, 150, 219, 0.2);
+        }
+
+        .car-card.selected {
+            border: 3px solid #5696DB;
+            box-shadow: 0 10px 30px rgba(86, 150, 219, 0.3);
+        }
+
+        .car-image {
+            width: 100%;
+            height: 250px;
+            object-fit: contain;
+            background: #81A2E6;
+            padding: 1.5rem;
+        }
+
+        .car-info {
+            padding: 1.5rem;
+        }
+
+        .car-name {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: #5696DB;
+            margin-bottom: 0.3rem;
+        }
+
+        .car-model {
+            font-size: 1rem;
+            color: #666;
+            margin-bottom: 1rem;
+        }
+
+        .car-quick-specs {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .quick-spec {
+            font-size: 0.85rem;
+            color: #666;
+        }
+
+        .quick-spec strong {
+            color: #333;
+        }
+
+        .view-details-btn {
+            width: 100%;
+            padding: 0.8rem;
+            background: #5696DB;
+            color: #ffffff;
+            border: none;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .view-details-btn:hover {
+            background: #4580C5;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .car-details-sidebar {
+                width: 100%;
+                left: -100%;
+            }
+
+            .content-area.shifted {
+                margin-left: 0;
+            }
+
+            .cars-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .page-title {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Navbar -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="home.html" class="logo">CAR MODIFY EXPERT</a>
+            <ul class="nav-menu">
+                <li><a href="home.html">Home</a></li>
+                <li><a href="home.html#features">Features</a></li>
+                <li><a href="home.html#about">About</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- Main Container -->
+    <div class="main-container">
+        <!-- Left Sidebar - Car Details -->
+        <div class="car-details-sidebar" id="carDetailsSidebar">
+            <button class="close-sidebar" onclick="closeSidebar()">✕</button>
+            <img src="" alt="Selected Car" class="sidebar-car-image" id="sidebarCarImage">
+            <h2 class="sidebar-car-name" id="sidebarCarName">Select a car</h2>
+            <p class="sidebar-car-model" id="sidebarCarModel">Choose from our collection</p>
+
+            <div class="detail-section">
+                <h3 class="detail-title">Performance Specs</h3>
+                <div class="detail-grid">
+                    <div class="detail-item">
+                        <div class="detail-label">Power</div>
+                        <div class="detail-value" id="sidebarPower">-</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-label">0-60 mph</div>
+                        <div class="detail-value" id="sidebarAccel">-</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-label">Top Speed</div>
+                        <div class="detail-value" id="sidebarSpeed">-</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-label">Engine</div>
+                        <div class="detail-value" id="sidebarEngine">-</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="detail-section">
+                <h3 class="detail-title">Features</h3>
+                <div class="detail-grid">
+                    <div class="detail-item">
+                        <div class="detail-label">Transmission</div>
+                        <div class="detail-value" id="sidebarTrans">Automatic</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-label">Drive Type</div>
+                        <div class="detail-value" id="sidebarDrive">AWD</div>
+                    </div>
+                </div>
+            </div>
+
+            <a href="#" class="sidebar-select-btn" id="sidebarSelectBtn">Customize This Car</a>
+        </div>
+
+        <!-- Content Area -->
+        <div class="content-area" id="contentArea">
+            <div class="page-header">
+                <h1 class="page-title">Select Your Car</h1>
+                <div class="search-container">
+                    <input type="text" class="search-box" id="carSearch" placeholder="Search for your dream car...">
+                    <span class="search-icon">🔍</span>
+                </div>
+            </div>
+
+            <!-- Cars Grid -->
+            <div class="cars-grid" id="carsGrid">
+                <!-- BMW M3 -->
+                <div class="car-card" data-car="bmw-m3">
+                    <img src="images/bmw-m3.png" alt="BMW M3" class="car-image">
+                    <div class="car-info">
+                        <h3 class="car-name">BMW M3</h3>
+                        <p class="car-model">2016 Model</p>
+                        <div class="car-quick-specs">
+                            <span class="quick-spec"><strong>425 HP</strong></span>
+                            <span class="quick-spec"><strong>4.1s</strong> 0-60</span>
+                        </div>
+                        <button class="view-details-btn" onclick="showCarDetails('bmw-m3')">View Details</button>
+                    </div>
+                </div>
+
+                <!-- Porsche 911 -->
+                <div class="car-card" data-car="porsche-911">
+                    <img src="images/porsche-911.png" alt="Porsche 911" class="car-image">
+                    <div class="car-info">
+                        <h3 class="car-name">Porsche 911</h3>
+                        <p class="car-model">2017 Model</p>
+                        <div class="car-quick-specs">
+                            <span class="quick-spec"><strong>640 HP</strong></span>
+                            <span class="quick-spec"><strong>2.6s</strong> 0-60</span>
+                        </div>
+                        <button class="view-details-btn" onclick="showCarDetails('porsche-911')">View Details</button>
+                    </div>
+                </div>
+
+                <!-- BMW M3 E30 -->
+                <div class="car-card" data-car="bmw-m3-e30">
+                    <img src="images/bmw-m3-e30.png" alt="BMW M3 E30" class="car-image">
+                    <div class="car-info">
+                        <h3 class="car-name">BMW M3 E30</h3>
+                        <p class="car-model">1991 Model</p>
+                        <div class="car-quick-specs">
+                            <span class="quick-spec"><strong>238 HP</strong></span>
+                            <span class="quick-spec"><strong>6.5s</strong> 0-60</span>
+                        </div>
+                        <button class="view-details-btn" onclick="showCarDetails('bmw-m3-e30')">View Details</button>
+                    </div>
+                </div>
+
+                <!-- Audi R8 -->
+                <div class="car-card" data-car="audi-r8">
+                    <img src="https://i.pinimg.com/1200x/d0/2f/a5/d02fa548cdb305a9cc68b62b069c4f8f.jpg" alt="Audi R8"
+                        class="car-image">
+                    <div class="car-info">
+                        <h3 class="car-name">Audi R8</h3>
+                        <p class="car-model">V10 Performance</p>
+                        <div class="car-quick-specs">
+                            <span class="quick-spec"><strong>602 HP</strong></span>
+                            <span class="quick-spec"><strong>3.2s</strong> 0-60</span>
+                        </div>
+                        <button class="view-details-btn" onclick="showCarDetails('audi-r8')">View Details</button>
+                    </div>
+                </div>
+
+                <!-- Lamborghini Huracan -->
+                <div class="car-card" data-car="lamborghini-huracan">
+                    <img src="https://i.pinimg.com/1200x/33/cc/80/33cc80995ca707649a309128cf210f57.jpg"
+                        alt="Lamborghini Huracan" class="car-image">
+                    <div class="car-info">
+                        <h3 class="car-name">Lamborghini Huracan</h3>
+                        <p class="car-model">EVO RWD</p>
+                        <div class="car-quick-specs">
+                            <span class="quick-spec"><strong>610 HP</strong></span>
+                            <span class="quick-spec"><strong>3.3s</strong> 0-60</span>
+                        </div>
+                        <button class="view-details-btn" onclick="showCarDetails('lamborghini-huracan')">View
+                            Details</button>
+                    </div>
+                </div>
+
+                <!-- Ferrari F8 -->
+                <div class="car-card" data-car="ferrari-f8">
+                    <img src="https://i.pinimg.com/1200x/72/e1/9e/72e19e05bbf81c1c43a550662a7acf1d.jpg" alt="Ferrari F8"
+                        class="car-image">
+                    <div class="car-info">
+                        <h3 class="car-name">Ferrari F8</h3>
+                        <p class="car-model">Tributo</p>
+                        <div class="car-quick-specs">
+                            <span class="quick-spec"><strong>710 HP</strong></span>
+                            <span class="quick-spec"><strong>2.9s</strong> 0-60</span>
+                        </div>
+                        <button class="view-details-btn" onclick="showCarDetails('ferrari-f8')">View Details</button>
+                    </div>
+                </div>
+
+                <!-- Toyota Supra -->
+                <div class="car-card" data-car="toyota-supra">
+                    <img src="https://i.pinimg.com/1200x/8f/3e/9c/8f3e9c5d8e0f4a5b9c7d6e5f4a3b2c1d.jpg"
+                        alt="Toyota Supra" class="car-image">
+                    <div class="car-info">
+                        <h3 class="car-name">Toyota Supra</h3>
+                        <p class="car-model">2024 Model</p>
+                        <div class="car-quick-specs">
+                            <span class="quick-spec"><strong>382 HP</strong></span>
+                            <span class="quick-spec"><strong>3.9s</strong> 0-60</span>
+                        </div>
+                        <button class="view-details-btn" onclick="showCarDetails('toyota-supra')">View Details</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Car data
+        const carData = {
+            'bmw-m3': {
+                name: 'BMW M3',
+                model: '2016 Model',
+                image: 'images/bmw-m3.png',
+                power: '425 HP',
+                accel: '4.1s',
+                speed: '155 mph',
+                engine: '3.0L Twin-Turbo I6',
+                trans: '7-Speed DCT',
+                drive: 'RWD',
+                url: 'customize-main.html?car=bmw-m3'
+            },
+            'porsche-911': {
+                name: 'Porsche 911',
+                model: '2017 Model',
+                image: 'images/porsche-911.png',
+                power: '640 HP',
+                accel: '2.6s',
+                speed: '205 mph',
+                engine: '3.8L Twin-Turbo Flat-6',
+                trans: '7-Speed PDK',
+                drive: 'AWD',
+                url: 'customize-main.html?car=porsche-911'
+            },
+            'bmw-m3-e30': {
+                name: 'BMW M3 E30',
+                model: '1991 Model',
+                image: 'images/bmw-m3-e30.png',
+                power: '238 HP',
+                accel: '6.5s',
+                speed: '146 mph',
+                engine: '2.3L I4',
+                trans: '5-Speed Manual',
+                drive: 'RWD',
+                url: 'customize-main.html?car=bmw-m3-e30'
+            },
+            'audi-r8': {
+                name: 'Audi R8',
+                model: 'V10 Performance',
+                image: 'https://i.pinimg.com/1200x/d0/2f/a5/d02fa548cdb305a9cc68b62b069c4f8f.jpg',
+                power: '602 HP',
+                accel: '3.2s',
+                speed: '205 mph',
+                engine: '5.2L V10',
+                trans: '7-Speed S tronic',
+                drive: 'AWD',
+                url: 'customize-main.html?car=audi-r8'
+            },
+            'lamborghini-huracan': {
+                name: 'Lamborghini Huracan',
+                model: 'EVO RWD',
+                image: 'https://i.pinimg.com/1200x/33/cc/80/33cc80995ca707649a309128cf210f57.jpg',
+                power: '610 HP',
+                accel: '3.3s',
+                speed: '202 mph',
+                engine: '5.2L V10',
+                trans: '7-Speed DCT',
+                drive: 'RWD',
+                url: 'customize-main.html?car=lamborghini-huracan'
+            },
+            'ferrari-f8': {
+                name: 'Ferrari F8',
+                model: 'Tributo',
+                image: 'https://i.pinimg.com/1200x/72/e1/9e/72e19e05bbf81c1c43a550662a7acf1d.jpg',
+                power: '710 HP',
+                accel: '2.9s',
+                speed: '211 mph',
+                engine: '3.9L Twin-Turbo V8',
+                trans: '7-Speed DCT',
+                drive: 'RWD',
+                url: 'customize-main.html?car=ferrari-f8'
+            },
+            'toyota-supra': {
+                name: 'Toyota Supra',
+                model: '2024 Model',
+                image: 'https://i.pinimg.com/1200x/8f/3e/9c/8f3e9c5d8e0f4a5b9c7d6e5f4a3b2c1d.jpg',
+                power: '382 HP',
+                accel: '3.9s',
+                speed: '155 mph',
+                engine: '3.0L Turbo I6',
+                trans: '8-Speed Auto',
+                drive: 'RWD',
+                url: 'customize-main.html?car=toyota-supra'
+            }
+        };
+
+        // Show car details in sidebar
+        function showCarDetails(carId) {
+            const car = carData[carId];
+            if (!car) return;
+
+            // Update sidebar content
+            document.getElementById('sidebarCarImage').src = car.image;
+            document.getElementById('sidebarCarName').textContent = car.name;
+            document.getElementById('sidebarCarModel').textContent = car.model;
+            document.getElementById('sidebarPower').textContent = car.power;
+            document.getElementById('sidebarAccel').textContent = car.accel;
+            document.getElementById('sidebarSpeed').textContent = car.speed;
+            document.getElementById('sidebarEngine').textContent = car.engine;
+            document.getElementById('sidebarTrans').textContent = car.trans;
+            document.getElementById('sidebarDrive').textContent = car.drive;
+            document.getElementById('sidebarSelectBtn').href = car.url;
+
+            // Show sidebar
+            document.getElementById('carDetailsSidebar').classList.add('active');
+            document.getElementById('contentArea').classList.add('shifted');
+
+            // Highlight selected card
+            document.querySelectorAll('.car-card').forEach(card => {
+                card.classList.remove('selected');
+            });
+            document.querySelector(`[data-car="${carId}"]`).classList.add('selected');
+        }
+
+        // Close sidebar
+        function closeSidebar() {
+            document.getElementById('carDetailsSidebar').classList.remove('active');
+            document.getElementById('contentArea').classList.remove('shifted');
+            document.querySelectorAll('.car-card').forEach(card => {
+                card.classList.remove('selected');
+            });
+        }
+
+        // Search functionality
+        const searchBox = document.getElementById('carSearch');
+        const carCards = document.querySelectorAll('.car-card');
+
+        searchBox.addEventListener('input', (e) => {
+            const searchTerm = e.target.value.toLowerCase();
+
+            carCards.forEach(card => {
+                const carName = card.querySelector('.car-name').textContent.toLowerCase();
+                const carModel = card.querySelector('.car-model').textContent.toLowerCase();
+
+                if (carName.includes(searchTerm) || carModel.includes(searchTerm)) {
+                    card.style.display = 'block';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+        });
+    </script>
+</body>
+
+</html>

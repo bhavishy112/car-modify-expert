@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🔍 BMW M5 CS Wheel Mesh Inspector</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Courier New', monospace;
+            background: #000;
+            color: #0f0;
+            padding: 20px;
+        }
+
+        h1 {
+            color: #0ff;
+            margin-bottom: 20px;
+            text-align: center;
+            font-size: 28px;
+        }
+
+        #canvas-container {
+            width: 100%;
+            height: 400px;
+            background: #1a1a1a;
+            border: 2px solid #0f0;
+            margin-bottom: 20px;
+        }
+
+        .info-box {
+            background: #111;
+            border: 2px solid #0f0;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+        }
+
+        .info-box h2 {
+            color: #ff0;
+            margin-bottom: 10px;
+            font-size: 20px;
+        }
+
+        .mesh-item {
+            padding: 10px;
+            margin: 5px 0;
+            background: #1a1a1a;
+            border-left: 4px solid #0f0;
+        }
+
+        .mesh-item.wheel {
+            border-left-color: #ff0;
+            background: #2a2a00;
+        }
+
+        .mesh-name {
+            color: #0ff;
+            font-weight: bold;
+            font-size: 16px;
+        }
+
+        .mesh-details {
+            color: #0f0;
+            font-size: 14px;
+            margin-top: 5px;
+            padding-left: 20px;
+        }
+
+        .status {
+            padding: 10px;
+            background: #1a1a1a;
+            border: 2px solid #0ff;
+            margin-bottom: 20px;
+            text-align: center;
+            font-size: 18px;
+        }
+
+        .highlight {
+            color: #ff0;
+            font-weight: bold;
+        }
+
+        #meshList {
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        .copy-btn {
+            background: #0f0;
+            color: #000;
+            border: none;
+            padding: 10px 20px;
+            cursor: pointer;
+            font-weight: bold;
+            border-radius: 4px;
+            margin-top: 10px;
+        }
+
+        .copy-btn:hover {
+            background: #0c0;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>🔍 BMW M5 CS Wheel Mesh Inspector</h1>
+
+    <div class="status" id="status">
+        Loading BMW M5 CS model...
+    </div>
+
+    <div id="canvas-container"></div>
+
+    <div class="info-box">
+        <h2>📊 Wheel Meshes Found</h2>
+        <div id="wheelMeshes">Scanning...</div>
+        <button class="copy-btn" onclick="copyWheelNames()">📋 Copy Wheel Names to Clipboard</button>
+    </div>
+
+    <div class="info-box">
+        <h2>📋 All Meshes in Model</h2>
+        <div id="meshList">Scanning...</div>
+    </div>
+
+    <!-- Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+
+    <script>
+        let scene, camera, renderer, controls;
+        let carModel = null;
+        let wheelMeshNames = [];
+
+        // Initialize 3D viewer
+        function init3D() {
+            const container = document.getElementById('canvas-container');
+
+            // Scene
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x1a1a1a);
+
+            // Camera
+            camera = new THREE.PerspectiveCamera(
+                45,
+                container.clientWidth / container.clientHeight,
+                0.1,
+                1000
+            );
+            camera.position.set(5, 2, 5);
+
+            // Renderer
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.outputEncoding = THREE.sRGBEncoding;
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.0;
+            container.appendChild(renderer.domElement);
+
+            // Controls
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+
+            // Lights
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+            scene.add(ambientLight);
+
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            directionalLight.position.set(5, 10, 5);
+            scene.add(directionalLight);
+
+            // Grid
+            const gridHelper = new THREE.GridHelper(10, 10, 0x00ff00, 0x003300);
+            scene.add(gridHelper);
+
+            // Animation loop
+            function animate() {
+                requestAnimationFrame(animate);
+                controls.update();
+                renderer.render(scene, camera);
+            }
+            animate();
+
+            console.log('✅ 3D Viewer initialized');
+        }
+
+        // Load BMW M5 CS model
+        async function loadModel() {
+            const loader = new THREE.GLTFLoader();
+            const statusDiv = document.getElementById('status');
+
+            try {
+                statusDiv.textContent = '📥 Loading BMW M5 CS model...';
+                console.log('📥 Loading BMW M5 CS model...');
+
+                const gltf = await new Promise((resolve, reject) => {
+                    loader.load(
+                        'assets/models/bmw_m5_cs.glb',
+                        resolve,
+                        (progress) => {
+                            const percent = progress.total > 0
+                                ? (progress.loaded / progress.total * 100).toFixed(0)
+                                : 0;
+                            statusDiv.textContent = `📥 Loading: ${percent}%`;
+                        },
+                        reject
+                    );
+                });
+
+                carModel = gltf.scene;
+                scene.add(carModel);
+
+                statusDiv.innerHTML = '✅ Model loaded! <span class="highlight">Analyzing meshes...</span>';
+                console.log('✅ BMW M5 CS model loaded');
+
+                // Analyze meshes
+                analyzeMeshes();
+
+                statusDiv.innerHTML = '✅ Analysis complete! <span class="highlight">Check results below.</span>';
+
+            } catch (error) {
+                statusDiv.textContent = `❌ Error: ${error.message}`;
+                console.error('❌ Error loading model:', error);
+            }
+        }
+
+        // Analyze all meshes in the model
+        function analyzeMeshes() {
+            const allMeshes = [];
+            const wheelMeshes = [];
+
+            console.log('\n🔍 ===== MESH ANALYSIS =====\n');
+
+            carModel.traverse((child) => {
+                if (child.isMesh) {
+                    const meshInfo = {
+                        name: child.name || 'unnamed',
+                        type: child.type,
+                        position: child.position.clone(),
+                        rotation: child.rotation.clone(),
+                        scale: child.scale.clone(),
+                        parent: child.parent ? child.parent.name : 'Scene',
+                        vertexCount: child.geometry.attributes.position ? child.geometry.attributes.position.count : 0
+                    };
+
+                    allMeshes.push(meshInfo);
+
+                    // Check if this is a wheel mesh
+                    const name = meshInfo.name.toLowerCase();
+                    if (name.includes('wheel') || name.includes('tire') || name.includes('rim')) {
+                        wheelMeshes.push(meshInfo);
+                        wheelMeshNames.push(child.name);
+                        console.log(`🎯 WHEEL MESH FOUND: ${child.name}`);
+                        console.log(`   Position: (${meshInfo.position.x.toFixed(2)}, ${meshInfo.position.y.toFixed(2)}, ${meshInfo.position.z.toFixed(2)})`);
+                        console.log(`   Parent: ${meshInfo.parent}`);
+                        console.log(`   Vertices: ${meshInfo.vertexCount}`);
+                    }
+                }
+            });
+
+            console.log(`\n📊 Total meshes: ${allMeshes.length}`);
+            console.log(`🎯 Wheel meshes: ${wheelMeshes.length}\n`);
+
+            // Display results
+            displayWheelMeshes(wheelMeshes);
+            displayAllMeshes(allMeshes);
+        }
+
+        // Display wheel meshes
+        function displayWheelMeshes(wheelMeshes) {
+            const container = document.getElementById('wheelMeshes');
+
+            if (wheelMeshes.length === 0) {
+                container.innerHTML = '<div style="color: #f00;">❌ No wheel meshes found! Check mesh naming convention.</div>';
+                return;
+            }
+
+            let html = `<div style="color: #ff0; margin-bottom: 10px;">✅ Found ${wheelMeshes.length} wheel mesh(es):</div>`;
+
+            wheelMeshes.forEach((mesh, index) => {
+                html += `
+                    <div class="mesh-item wheel">
+                        <div class="mesh-name">🎯 ${mesh.name}</div>
+                        <div class="mesh-details">
+                            Position: (${mesh.position.x.toFixed(2)}, ${mesh.position.y.toFixed(2)}, ${mesh.position.z.toFixed(2)})<br>
+                            Parent: ${mesh.parent}<br>
+                            Vertices: ${mesh.vertexCount.toLocaleString()}
+                        </div>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
+        }
+
+        // Display all meshes
+        function displayAllMeshes(allMeshes) {
+            const container = document.getElementById('meshList');
+
+            let html = `<div style="color: #0ff; margin-bottom: 10px;">Total: ${allMeshes.length} mesh(es)</div>`;
+
+            allMeshes.forEach((mesh, index) => {
+                const isWheel = mesh.name.toLowerCase().includes('wheel') ||
+                    mesh.name.toLowerCase().includes('tire') ||
+                    mesh.name.toLowerCase().includes('rim');
+
+                html += `
+                    <div class="mesh-item ${isWheel ? 'wheel' : ''}">
+                        <div class="mesh-name">${index + 1}. ${mesh.name}</div>
+                        <div class="mesh-details">
+                            Type: ${mesh.type} | Parent: ${mesh.parent} | Vertices: ${mesh.vertexCount.toLocaleString()}
+                        </div>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
+        }
+
+        // Copy wheel names to clipboard
+        function copyWheelNames() {
+            if (wheelMeshNames.length === 0) {
+                alert('❌ No wheel meshes found!');
+                return;
+            }
+
+            const text = `// BMW M5 CS Wheel Mesh Names\nconst wheelNames = ${JSON.stringify(wheelMeshNames, null, 2)};`;
+            navigator.clipboard.writeText(text).then(() => {
+                alert(`✅ Copied ${wheelMeshNames.length} wheel mesh name(s) to clipboard!`);
+                console.log('📋 Copied to clipboard:\n', text);
+            }).catch(err => {
+                console.error('❌ Failed to copy:', err);
+                alert('❌ Failed to copy to clipboard. Check console for names.');
+                console.log('Wheel names:', wheelMeshNames);
+            });
+        }
+
+        // Start
+        window.addEventListener('load', () => {
+            init3D();
+            loadModel();
+        });
+    </script>
+</body>
+
+</html>

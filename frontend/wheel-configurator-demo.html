@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wheel Configurator Demo - BMW M5 CS</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            overflow: hidden;
+        }
+
+        /* Main Container */
+        .container {
+            display: flex;
+            height: 100vh;
+            width: 100vw;
+        }
+
+        /* 3D Viewer - 75% width */
+        .viewer-section {
+            flex: 75;
+            position: relative;
+            background: #f5f5f5;
+        }
+
+        #canvas-container {
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Loading Overlay */
+        .loading-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            color: white;
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        .loading-overlay.hidden {
+            display: none;
+        }
+
+        /* Controls Panel - 25% width */
+        .controls-section {
+            flex: 25;
+            background: white;
+            padding: 2rem;
+            overflow-y: auto;
+            box-shadow: -4px 0 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .controls-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #2d3748;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 3px solid #667eea;
+        }
+
+        .wheel-section {
+            margin-bottom: 2rem;
+        }
+
+        .section-label {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #718096;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 1rem;
+        }
+
+        .wheel-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 0.75rem;
+        }
+
+        .wheel-option {
+            background: #f7fafc;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .wheel-option:hover {
+            border-color: #667eea;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.2);
+        }
+
+        .wheel-option.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-color: #667eea;
+            color: white;
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .wheel-info {
+            flex: 1;
+        }
+
+        .wheel-name {
+            font-weight: 700;
+            font-size: 1rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .wheel-desc {
+            font-size: 0.85rem;
+            opacity: 0.8;
+        }
+
+        .wheel-icon {
+            font-size: 2rem;
+        }
+
+        .info-panel {
+            background: #edf2f7;
+            border-radius: 12px;
+            padding: 1.25rem;
+            margin-top: 2rem;
+        }
+
+        .info-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.5rem 0;
+            border-bottom: 1px solid #cbd5e0;
+        }
+
+        .info-item:last-child {
+            border-bottom: none;
+        }
+
+        .info-label {
+            font-weight: 600;
+            color: #4a5568;
+        }
+
+        .info-value {
+            color: #667eea;
+            font-weight: 700;
+        }
+
+        .btn-reset {
+            width: 100%;
+            padding: 1rem;
+            background: #fc8181;
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+            margin-top: 1.5rem;
+            transition: all 0.3s ease;
+        }
+
+        .btn-reset:hover {
+            background: #f56565;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(252, 129, 129, 0.4);
+        }
+
+        /* Console Log */
+        .console-log {
+            background: #1a202c;
+            color: #48bb78;
+            font-family: 'Courier New', monospace;
+            font-size: 0.75rem;
+            padding: 1rem;
+            border-radius: 8px;
+            max-height: 200px;
+            overflow-y: auto;
+            margin-top: 1.5rem;
+        }
+
+        .console-log-item {
+            margin-bottom: 0.25rem;
+            line-height: 1.4;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <!-- 3D Viewer Section -->
+        <div class="viewer-section">
+            <div id="canvas-container"></div>
+            <div class="loading-overlay" id="loading-overlay">
+                <div>Loading BMW M5 CS...</div>
+            </div>
+        </div>
+
+        <!-- Controls Section -->
+        <div class="controls-section">
+            <h1 class="controls-title">🛞 Wheel Configurator</h1>
+
+            <!-- Wheel Options -->
+            <div class="wheel-section">
+                <div class="section-label">Select Wheel Set</div>
+                <div class="wheel-grid" id="wheel-grid">
+                    <!-- Wheel options will be populated here -->
+                </div>
+            </div>
+
+            <!-- Info Panel -->
+            <div class="info-panel">
+                <div class="info-item">
+                    <span class="info-label">Active Set:</span>
+                    <span class="info-value" id="active-set">default</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Wheels Count:</span>
+                    <span class="info-value" id="wheel-count">4</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Loaded Sets:</span>
+                    <span class="info-value" id="loaded-sets">1</span>
+                </div>
+            </div>
+
+            <!-- Reset Button -->
+            <button class="btn-reset" onclick="resetWheels()">
+                🔄 Reset to Default
+            </button>
+
+            <!-- Console Log -->
+            <div class="console-log" id="console-log">
+                <div class="console-log-item">// Console output will appear here...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Three.js Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+
+    <!-- Custom Scripts -->
+    <script src="js/3d-viewer.js"></script>
+    <script src="js/wheel-manager.js"></script>
+
+    <script>
+        // ========================================
+        // WHEEL CONFIGURATOR DEMO
+        // ========================================
+
+        let viewer;
+        let wheelManager;
+
+        // Wheel set configurations
+        const wheelSets = [
+            {
+                id: 'default',
+                name: 'Stock M5 CS Wheels',
+                description: '20" Forged Alloy',
+                icon: '🏁',
+                preloaded: true
+            },
+            {
+                id: 'sport',
+                name: 'Sport Package',
+                description: '21" Carbon Fiber',
+                icon: '⚡',
+                modelPath: 'models/wheels/sport-wheels.glb'
+            },
+            {
+                id: 'luxury',
+                name: 'Luxury Edition',
+                description: '20" Chrome Finish',
+                icon: '💎',
+                modelPath: 'models/wheels/luxury-wheels.glb'
+            },
+            {
+                id: 'racing',
+                name: 'Racing Package',
+                description: '19" Lightweight',
+                icon: '🏎️',
+                modelPath: 'models/wheels/racing-wheels.glb'
+            }
+        ];
+
+        // Console logging
+        function logToConsole(message, type = 'info') {
+            const consoleLog = document.getElementById('console-log');
+            const timestamp = new Date().toLocaleTimeString();
+            const color = type === 'error' ? '#fc8181' : type === 'success' ? '#48bb78' : '#90cdf4';
+
+            const logItem = document.createElement('div');
+            logItem.className = 'console-log-item';
+            logItem.style.color = color;
+            logItem.textContent = `[${timestamp}] ${message}`;
+
+            consoleLog.appendChild(logItem);
+            consoleLog.scrollTop = consoleLog.scrollHeight;
+
+            // Also log to browser console
+            console.log(message);
+        }
+
+        // Update info panel
+        function updateInfoPanel() {
+            if (!wheelManager) return;
+
+            document.getElementById('active-set').textContent = wheelManager.getActiveWheelSet();
+            document.getElementById('loaded-sets').textContent = wheelManager.getAvailableWheelSets().length;
+
+            const activeInfo = wheelManager.getWheelSetInfo(wheelManager.getActiveWheelSet());
+            if (activeInfo) {
+                document.getElementById('wheel-count').textContent = activeInfo.wheelCount;
+            }
+        }
+
+        // Render wheel options
+        function renderWheelOptions() {
+            const wheelGrid = document.getElementById('wheel-grid');
+            wheelGrid.innerHTML = '';
+
+            wheelSets.forEach(wheelSet => {
+                const option = document.createElement('div');
+                option.className = 'wheel-option';
+                if (wheelSet.id === 'default') {
+                    option.classList.add('active');
+                }
+                option.dataset.wheelId = wheelSet.id;
+
+                option.innerHTML = `
+                    <div class="wheel-info">
+                        <div class="wheel-name">${wheelSet.name}</div>
+                        <div class="wheel-desc">${wheelSet.description}</div>
+                    </div>
+                    <div class="wheel-icon">${wheelSet.icon}</div>
+                `;
+
+                option.addEventListener('click', () => selectWheel(wheelSet));
+
+                wheelGrid.appendChild(option);
+            });
+        }
+
+        // Select wheel set
+        async function selectWheel(wheelSet) {
+            try {
+                logToConsole(`Selecting wheel set: ${wheelSet.name}`, 'info');
+
+                // Load wheel set if not preloaded
+                if (!wheelSet.preloaded && wheelSet.modelPath) {
+                    const availableSets = wheelManager.getAvailableWheelSets();
+                    if (!availableSets.includes(wheelSet.id)) {
+                        logToConsole(`Loading ${wheelSet.name}...`, 'info');
+                        await wheelManager.loadWheelSet(wheelSet.id, wheelSet.modelPath);
+                        logToConsole(`✅ ${wheelSet.name} loaded successfully`, 'success');
+                    }
+                }
+
+                // Swap to selected wheel set
+                await wheelManager.swapWheelSet(wheelSet.id);
+                logToConsole(`✅ Switched to ${wheelSet.name}`, 'success');
+
+                // Update UI
+                document.querySelectorAll('.wheel-option').forEach(opt => {
+                    opt.classList.remove('active');
+                });
+                document.querySelector(`[data-wheel-id="${wheelSet.id}"]`).classList.add('active');
+
+                updateInfoPanel();
+
+            } catch (error) {
+                logToConsole(`❌ Error: ${error.message}`, 'error');
+                console.error('Wheel selection error:', error);
+            }
+        }
+
+        // Reset to default wheels
+        async function resetWheels() {
+            try {
+                logToConsole('Resetting to default wheels...', 'info');
+                await wheelManager.resetToDefault();
+                logToConsole('✅ Reset complete', 'success');
+
+                // Update UI
+                document.querySelectorAll('.wheel-option').forEach(opt => {
+                    opt.classList.remove('active');
+                });
+                document.querySelector('[data-wheel-id="default"]').classList.add('active');
+
+                updateInfoPanel();
+
+            } catch (error) {
+                logToConsole(`❌ Error: ${error.message}`, 'error');
+                console.error('Reset error:', error);
+            }
+        }
+
+        // Initialize application
+        async function init() {
+            try {
+                logToConsole('Initializing 3D viewer...', 'info');
+
+                // Create 3D viewer
+                viewer = new CarViewer3D('canvas-container', '#f5f5f5');
+
+                logToConsole('Loading BMW M5 CS model...', 'info');
+
+                // Load car model
+                await viewer.loadModel('models/bmw_m5_cs.glb');
+
+                logToConsole('✅ Car model loaded', 'success');
+
+                // Initialize wheel manager
+                logToConsole('Initializing WheelManager...', 'info');
+                wheelManager = new WheelManager(viewer);
+                await wheelManager.initialize();
+
+                logToConsole('✅ WheelManager initialized', 'success');
+
+                // Render wheel options
+                renderWheelOptions();
+                updateInfoPanel();
+
+                // Hide loading overlay
+                document.getElementById('loading-overlay').classList.add('hidden');
+
+                logToConsole('🎉 Application ready!', 'success');
+
+            } catch (error) {
+                logToConsole(`❌ Initialization error: ${error.message}`, 'error');
+                console.error('Initialization error:', error);
+
+                // Show error in loading overlay
+                document.getElementById('loading-overlay').innerHTML = `
+                    <div style="text-align: center;">
+                        <div style="font-size: 3rem; margin-bottom: 1rem;">❌</div>
+                        <div>Failed to load application</div>
+                        <div style="font-size: 0.9rem; margin-top: 0.5rem; opacity: 0.8;">${error.message}</div>
+                    </div>
+                `;
+            }
+        }
+
+        // Start application when page loads
+        window.addEventListener('load', init);
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DEBUG WHEEL TEST</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #000;
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+        }
+
+        #canvas-container {
+            width: 100vw;
+            height: 60vh;
+            background: #f5f5f5;
+        }
+
+        .controls {
+            padding: 20px;
+            background: #000;
+            text-align: center;
+            flex: 1;
+        }
+
+        h1 {
+            color: #0f0;
+            margin-bottom: 20px;
+            font-size: 28px;
+        }
+
+        .status {
+            background: #111;
+            border: 3px solid #0f0;
+            border-radius: 12px;
+            padding: 20px;
+            margin: 20px auto;
+            max-width: 800px;
+            text-align: left;
+        }
+
+        .status-item {
+            padding: 10px;
+            margin: 5px 0;
+            border-radius: 6px;
+            font-size: 16px;
+            font-family: monospace;
+        }
+
+        .status-loading {
+            background: #333;
+            color: #ff0;
+        }
+
+        .status-success {
+            background: #0a3;
+            color: #0f0;
+        }
+
+        .status-error {
+            background: #a00;
+            color: #f00;
+        }
+
+        .status-info {
+            background: #036;
+            color: #0ff;
+        }
+
+        .big-button {
+            padding: 25px 50px;
+            background: #0f0;
+            border: none;
+            border-radius: 12px;
+            color: #000;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 22px;
+            margin: 20px;
+            transition: all 0.3s;
+        }
+
+        .big-button:hover:not(:disabled) {
+            background: #0c0;
+            transform: scale(1.05);
+        }
+
+        .big-button:disabled {
+            background: #333;
+            color: #666;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="canvas-container"></div>
+
+    <div class="controls">
+        <h1>🔍 DEBUG WHEEL TEST</h1>
+
+        <button class="big-button" onclick="testButton()" id="testBtn">
+            CLICK ME TO TEST
+        </button>
+
+        <div class="status" id="status">
+            <div class="status-item status-loading">⏳ Initializing...</div>
+        </div>
+    </div>
+
+    <!-- Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+
+    <!-- 3D Viewer -->
+    <script src="js/3d-viewer.js"></script>
+
+    <script>
+        let viewer;
+        let carModel = null;
+        const statusDiv = document.getElementById('status');
+        const testBtn = document.getElementById('testBtn');
+
+        function addStatus(msg, type = 'info') {
+            const item = document.createElement('div');
+            item.className = `status-item status-${type}`;
+            item.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+            statusDiv.appendChild(item);
+            statusDiv.scrollTop = statusDiv.scrollHeight;
+            console.log(msg);
+        }
+
+        function clearStatus() {
+            statusDiv.innerHTML = '';
+        }
+
+        // Test button click
+        function testButton() {
+            addStatus('🔥 BUTTON CLICKED!', 'success');
+            addStatus('Button is working!', 'success');
+
+            if (!carModel) {
+                addStatus('❌ ERROR: carModel is null!', 'error');
+                addStatus('Car not loaded properly', 'error');
+                return;
+            }
+
+            addStatus('✅ carModel exists', 'success');
+            addStatus(`carModel name: ${carModel.name || 'unnamed'}`, 'info');
+
+            // Try to find wheels
+            addStatus('', 'info');
+            addStatus('🔍 Looking for wheels...', 'loading');
+
+            const wheelNames = ['Wheel_FL', 'Wheel_FR', 'Wheel_RL', 'Wheel_RR'];
+            let foundCount = 0;
+
+            wheelNames.forEach(name => {
+                const wheel = carModel.getObjectByName(name);
+                if (wheel) {
+                    addStatus(`✅ Found: ${name}`, 'success');
+                    foundCount++;
+                } else {
+                    addStatus(`❌ NOT FOUND: ${name}`, 'error');
+                }
+            });
+
+            addStatus('', 'info');
+            if (foundCount === 4) {
+                addStatus(`🎉 SUCCESS! Found all 4 wheels!`, 'success');
+                addStatus('Now trying to load new wheel...', 'loading');
+                loadAndReplaceWheels();
+            } else {
+                addStatus(`⚠️ Only found ${foundCount}/4 wheels`, 'error');
+                addStatus('Check Blender wheel names!', 'error');
+            }
+        }
+
+        // Load and replace wheels
+        function loadAndReplaceWheels() {
+            const loader = new THREE.GLTFLoader();
+
+            addStatus('📥 Loading: assets/parts/wheels/sport_wheel_01.glb', 'loading');
+
+            loader.load(
+                'assets/parts/wheels/sport_wheel_01.glb',
+                (gltf) => {
+                    addStatus('✅ Wheel GLB loaded!', 'success');
+
+                    let wheelMesh = null;
+                    gltf.scene.traverse((child) => {
+                        if (child.isMesh && !wheelMesh) {
+                            wheelMesh = child;
+                        }
+                    });
+
+                    if (!wheelMesh) {
+                        addStatus('❌ No mesh in wheel file!', 'error');
+                        return;
+                    }
+
+                    addStatus(`✅ Found mesh: ${wheelMesh.name}`, 'success');
+                    addStatus('', 'info');
+                    addStatus('🔄 Replacing wheels...', 'loading');
+
+                    const wheelNames = ['Wheel_FL', 'Wheel_FR', 'Wheel_RL', 'Wheel_RR'];
+                    let count = 0;
+
+                    wheelNames.forEach(name => {
+                        const oldWheel = carModel.getObjectByName(name);
+                        if (oldWheel) {
+                            const newWheel = wheelMesh.clone(true);
+                            newWheel.position.copy(oldWheel.position);
+                            newWheel.rotation.copy(oldWheel.rotation);
+                            newWheel.scale.copy(oldWheel.scale);
+                            newWheel.name = name;
+
+                            oldWheel.parent.add(newWheel);
+                            oldWheel.parent.remove(oldWheel);
+
+                            count++;
+                            addStatus(`✅ Replaced: ${name}`, 'success');
+                        }
+                    });
+
+                    addStatus('', 'info');
+                    if (count === 4) {
+                        addStatus('🎉🎉🎉 ALL 4 WHEELS REPLACED! 🎉🎉🎉', 'success');
+                        addStatus('LOOK AT THE CAR!', 'success');
+                    } else {
+                        addStatus(`⚠️ Only ${count}/4 replaced`, 'error');
+                    }
+                },
+                (progress) => {
+                    const percent = progress.total > 0
+                        ? (progress.loaded / progress.total * 100).toFixed(0)
+                        : 0;
+                    addStatus(`Loading: ${percent}%`, 'loading');
+                },
+                (error) => {
+                    addStatus(`❌ Load failed: ${error.message}`, 'error');
+                    console.error(error);
+                }
+            );
+        }
+
+        // Initialize
+        async function init() {
+            try {
+                clearStatus();
+                addStatus('🚀 Starting initialization...', 'loading');
+
+                viewer = new CarViewer3D('canvas-container', '#f5f5f5');
+                addStatus('✅ 3D Viewer created', 'success');
+
+                addStatus('📥 Loading BMW M5 CS...', 'loading');
+                await viewer.loadModel('assets/models/bmw_m5_cs.glb');
+
+                carModel = viewer.carModel;
+
+                if (!carModel) {
+                    addStatus('❌ ERROR: carModel is null after loading!', 'error');
+                    return;
+                }
+
+                addStatus('✅ Car loaded successfully!', 'success');
+                addStatus(`✅ carModel: ${carModel.name || 'unnamed'}`, 'success');
+                addStatus('', 'info');
+                addStatus('👉 BUTTON IS READY - CLICK IT!', 'success');
+
+                testBtn.disabled = false;
+
+            } catch (error) {
+                addStatus(`❌ INIT ERROR: ${error.message}`, 'error');
+                console.error(error);
+            }
+        }
+
+        window.addEventListener('load', init);
+    </script>
+</body>
+
+</html>

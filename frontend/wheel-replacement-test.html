@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wheel Replacement Test - FIXED</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #1a1a1a;
+            color: white;
+        }
+
+        #canvas-container {
+            width: 100vw;
+            height: 70vh;
+            background: #f5f5f5;
+        }
+
+        .controls {
+            padding: 20px;
+            background: #2a2a2a;
+        }
+
+        .controls h2 {
+            margin-bottom: 15px;
+            color: #4CAF50;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            margin: 20px 0;
+        }
+
+        .btn {
+            padding: 15px 30px;
+            background: #4CAF50;
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 16px;
+        }
+
+        .btn:hover {
+            background: #45a049;
+            transform: translateY(-2px);
+        }
+
+        .btn:disabled {
+            background: #666;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: #2196F3;
+        }
+
+        .btn-secondary:hover {
+            background: #0b7dda;
+        }
+
+        .btn-danger {
+            background: #f44336;
+        }
+
+        .btn-danger:hover {
+            background: #da190b;
+        }
+
+        #status {
+            margin-top: 20px;
+            padding: 15px;
+            background: #333;
+            border-radius: 8px;
+            font-family: monospace;
+            font-size: 13px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .status-line {
+            margin: 3px 0;
+            line-height: 1.5;
+        }
+
+        .success {
+            color: #4CAF50;
+        }
+
+        .error {
+            color: #f44336;
+        }
+
+        .info {
+            color: #2196F3;
+        }
+
+        .warning {
+            color: #FFC107;
+        }
+
+        .info-box {
+            background: #444;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+        }
+
+        .info-box h3 {
+            color: #4CAF50;
+            margin-bottom: 10px;
+        }
+
+        .info-box pre {
+            background: #222;
+            padding: 10px;
+            border-radius: 4px;
+            overflow-x: auto;
+            font-size: 12px;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="canvas-container"></div>
+
+    <div class="controls">
+        <h2>🛞 Wheel Replacement Test - CORRECTED VERSION</h2>
+
+        <div class="info-box">
+            <h3>Test Steps:</h3>
+            <p>1. Click "Initialize" to find all 4 wheels</p>
+            <p>2. Click "Replace Wheels" to swap with sport_wheel_01.glb</p>
+            <p>3. Click "Restore Original" to go back</p>
+        </div>
+
+        <div class="btn-group">
+            <button class="btn" onclick="testInitialize()" id="initBtn">
+                1️⃣ Initialize Wheel Manager
+            </button>
+            <button class="btn btn-secondary" onclick="testReplaceWheels()" id="replaceBtn" disabled>
+                2️⃣ Replace Wheels (Sport)
+            </button>
+            <button class="btn btn-danger" onclick="testRestore()" id="restoreBtn" disabled>
+                3️⃣ Restore Original
+            </button>
+        </div>
+
+        <div id="status">
+            <div class="status-line info">Ready to test...</div>
+        </div>
+    </div>
+
+    <!-- Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+
+    <!-- Your Scripts -->
+    <script src="js/3d-viewer.js"></script>
+    <script src="js/wheel-manager.js"></script>
+
+    <script>
+        let viewer;
+        let wheelManager;
+        const statusDiv = document.getElementById('status');
+
+        function log(message, type = 'info') {
+            const line = document.createElement('div');
+            line.className = `status-line ${type}`;
+            line.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            statusDiv.appendChild(line);
+            statusDiv.scrollTop = statusDiv.scrollHeight;
+            console.log(message);
+        }
+
+        // Initialize viewer
+        async function init() {
+            try {
+                log('🚀 Initializing 3D viewer...', 'info');
+
+                viewer = new CarViewer3D('canvas-container', '#f5f5f5');
+
+                log('📥 Loading BMW M5 CS model...', 'info');
+                await viewer.loadModel('assets/models/bmw_m5_cs.glb');
+
+                log('✅ Car model loaded successfully', 'success');
+                log('Click "Initialize Wheel Manager" to start', 'info');
+
+            } catch (error) {
+                log(`❌ Error: ${error.message}`, 'error');
+                console.error(error);
+            }
+        }
+
+        // Test 1: Initialize
+        async function testInitialize() {
+            try {
+                log('\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━', 'info');
+                log('TEST 1: INITIALIZING WHEEL MANAGER', 'info');
+                log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n', 'info');
+
+                wheelManager = new WheelManager(viewer);
+
+                // WheelManager auto-initializes in constructor
+                log('✅ WheelManager created', 'success');
+
+                // Show wheel info
+                wheelManager.getWheelInfo();
+
+                // Enable next button
+                document.getElementById('replaceBtn').disabled = false;
+
+            } catch (error) {
+                log(`\n❌ ERROR: ${error.message}`, 'error');
+                console.error(error);
+            }
+        }
+
+        // Test 2: Replace Wheels
+        async function testReplaceWheels() {
+            try {
+                log('\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━', 'info');
+                log('TEST 2: REPLACING WHEELS', 'info');
+                log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n', 'info');
+
+                const success = await wheelManager.replaceAllWheels('assets/parts/wheels/sport_wheel_01.glb');
+
+                if (success) {
+                    log('\n✅ SUCCESS: All 4 wheels replaced!', 'success');
+                    log('Check the 3D viewer - wheels should be in correct positions', 'success');
+                    log('NOT at (0,0,0) or under the car', 'success');
+                } else {
+                    log('\n⚠️ WARNING: Not all wheels replaced', 'warning');
+                }
+
+            } catch (error) {
+                log(`\n❌ ERROR: ${error.message}`, 'error');
+                console.error(error);
+            }
+        }
+
+        // Test 3: Restore
+        async function testRestore() {
+            try {
+                log('\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━', 'info');
+                log('TEST 3: RESTORING ORIGINAL WHEELS', 'info');
+                log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n', 'info');
+
+                log('⚠️ Restore not implemented in WheelManager', 'warning');
+                log('Please refresh page to see original wheels', 'info');
+
+            } catch (error) {
+                log(`❌ ERROR: ${error.message}`, 'error');
+                console.error(error);
+            }
+        }
+
+        // Start
+        window.addEventListener('load', init);
+    </script>
+</body>
+
+</html>

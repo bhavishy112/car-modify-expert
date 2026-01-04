@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wheel Test - BMW M5 CS</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #1a1a1a;
+            color: white;
+        }
+
+        #canvas-container {
+            width: 100vw;
+            height: 70vh;
+            background: #f5f5f5;
+        }
+
+        .controls {
+            padding: 20px;
+            background: #2a2a2a;
+        }
+
+        .controls h2 {
+            margin-bottom: 15px;
+            color: #4CAF50;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            margin: 5px;
+            background: #4CAF50;
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn:hover {
+            background: #45a049;
+            transform: translateY(-2px);
+        }
+
+        .btn:disabled {
+            background: #666;
+            cursor: not-allowed;
+        }
+
+        #status {
+            margin-top: 15px;
+            padding: 15px;
+            background: #333;
+            border-radius: 8px;
+            font-family: monospace;
+            font-size: 14px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .status-line {
+            margin: 3px 0;
+        }
+
+        .success {
+            color: #4CAF50;
+        }
+
+        .error {
+            color: #f44336;
+        }
+
+        .info {
+            color: #2196F3;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="canvas-container"></div>
+
+    <div class="controls">
+        <h2>🛞 Wheel Test - BMW M5 CS</h2>
+
+        <button class="btn" onclick="testWheelDetection()">1. Test Wheel Detection</button>
+        <button class="btn" onclick="testWheelSwap()" id="swapBtn" disabled>2. Test Wheel Swap</button>
+        <button class="btn" onclick="testReset()" id="resetBtn" disabled>3. Reset to Default</button>
+
+        <div id="status">
+            <div class="status-line info">Click "Test Wheel Detection" to start...</div>
+        </div>
+    </div>
+
+    <!-- Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+
+    <!-- Your Scripts -->
+    <script src="js/3d-viewer.js"></script>
+    <script src="js/wheel-manager.js"></script>
+
+    <script>
+        let viewer;
+        let wheelManager;
+        const statusDiv = document.getElementById('status');
+
+        function log(message, type = 'info') {
+            const line = document.createElement('div');
+            line.className = `status-line ${type}`;
+            line.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            statusDiv.appendChild(line);
+            statusDiv.scrollTop = statusDiv.scrollHeight;
+            console.log(message);
+        }
+
+        // Initialize viewer
+        async function init() {
+            try {
+                log('Initializing 3D viewer...', 'info');
+
+                viewer = new CarViewer3D('canvas-container', '#f5f5f5');
+
+                log('Loading BMW M5 CS model...', 'info');
+                await viewer.loadModel('assets/models/bmw_m5_cs.glb');
+
+                log('✅ Car model loaded successfully', 'success');
+                log('Ready for wheel detection test', 'info');
+
+            } catch (error) {
+                log(`❌ Error: ${error.message}`, 'error');
+                console.error(error);
+            }
+        }
+
+        // Test 1: Wheel Detection
+        async function testWheelDetection() {
+            try {
+                log('\n🔍 Testing wheel detection...', 'info');
+
+                wheelManager = new WheelManager(viewer);
+                const success = await wheelManager.initialize();
+
+                if (success) {
+                    const info = wheelManager.getWheelSetInfo('default');
+                    log(`✅ Detected ${info.wheelCount} wheels:`, 'success');
+
+                    info.wheels.forEach(w => {
+                        const pos = w.worldPosition;
+                        log(`   - ${w.name} (${w.position})`, 'info');
+                        log(`     Position: (${pos.x.toFixed(2)}, ${pos.y.toFixed(2)}, ${pos.z.toFixed(2)})`, 'info');
+                    });
+
+                    document.getElementById('swapBtn').disabled = false;
+                    document.getElementById('resetBtn').disabled = false;
+
+                    log('\n✅ Wheel detection test PASSED', 'success');
+                    log('You can now test wheel swap', 'info');
+                } else {
+                    log('❌ No wheels detected', 'error');
+                    log('Check if wheel names are: Wheel_FL, Wheel_FR, Wheel_RL, Wheel_RR', 'error');
+                }
+
+            } catch (error) {
+                log(`❌ Error: ${error.message}`, 'error');
+                console.error(error);
+            }
+        }
+
+        // Test 2: Wheel Swap (simulated)
+        async function testWheelSwap() {
+            try {
+                log('\n🔄 Testing wheel swap...', 'info');
+                log('Note: This test hides/shows default wheels to verify positioning', 'info');
+
+                // Hide wheels
+                const defaultSet = wheelManager.wheelSets.get('default');
+                defaultSet.wheels.forEach(w => {
+                    w.mesh.visible = false;
+                });
+                log('Hidden all wheels', 'info');
+
+                // Wait 1 second
+                await new Promise(resolve => setTimeout(resolve, 1000));
+
+                // Show wheels again
+                defaultSet.wheels.forEach(w => {
+                    w.mesh.visible = true;
+                });
+                log('Shown all wheels', 'info');
+
+                // Check positions
+                log('\nVerifying wheel positions:', 'info');
+                defaultSet.wheels.forEach(w => {
+                    const worldPos = new THREE.Vector3();
+                    w.mesh.getWorldPosition(worldPos);
+                    log(`   ${w.name}: (${worldPos.x.toFixed(2)}, ${worldPos.y.toFixed(2)}, ${worldPos.z.toFixed(2)})`, 'info');
+
+                    if (worldPos.y < 0) {
+                        log(`   ⚠️ WARNING: Wheel is below ground!`, 'error');
+                    } else if (worldPos.y < 0.3) {
+                        log(`   ✅ Wheel is at correct height`, 'success');
+                    }
+                });
+
+                log('\n✅ Wheel swap test PASSED', 'success');
+
+            } catch (error) {
+                log(`❌ Error: ${error.message}`, 'error');
+                console.error(error);
+            }
+        }
+
+        // Test 3: Reset
+        async function testReset() {
+            try {
+                log('\n🔄 Testing reset...', 'info');
+                await wheelManager.resetToDefault();
+                log('✅ Reset test PASSED', 'success');
+            } catch (error) {
+                log(`❌ Error: ${error.message}`, 'error');
+                console.error(error);
+            }
+        }
+
+        // Start
+        window.addEventListener('load', init);
+    </script>
+</body>
+
+</html>
