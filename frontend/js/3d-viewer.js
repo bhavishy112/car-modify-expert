@@ -87,7 +87,7 @@ class CarViewer3D {
     // CAMERA CONTROLS - 360° rotation enabled
     this.controls = new THREE.OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enableDamping = true;
-    this.controls.dampingFactor = 0.07;  // Smooth rotation feel
+    this.controls.dampingFactor = 0.15;  // Smooth and responsive rotation
     this.controls.enableZoom = true;     // Allow zoom in/out
     this.controls.enableRotate = true;   // ENABLE rotation - 360° view
     this.controls.enablePan = false;     // No panning
@@ -571,9 +571,10 @@ class CarViewer3D {
       
       console.log('📦 Car Size:', scaledSize);
       
-      // FIXED CAMERA POSITION - Front view of car (raised)
-      // Position camera for optimal medium-sized car framing
-      this.camera.position.set(0, 2.5, 10);  // Straight front view, raised height
+      // FIXED CAMERA POSITION - Side view of car (professional angle)
+      // Position camera for optimal medium-sized car framing with side profile
+      // ADJUSTED: Moved camera further back to reduce zoom and prevent button clipping
+      this.camera.position.set(9, 2.5, 0);  // Increased from 8 to 9 for less zoom
       this.camera.lookAt(0, 1.2, 0);  // Look at raised car center
       
       // Controls target at raised car center
@@ -592,7 +593,7 @@ class CarViewer3D {
       // ═══════════════════════════════════════════════════════════
       if (typeof PartsManager !== 'undefined') {
         this.partsManager = new PartsManager(this);
-        this.partsManager.findOriginalWheels();
+        this.partsManager.initialize();
         console.log('✅ Parts Manager initialized and ready');
       }
       
@@ -1020,37 +1021,55 @@ class CarViewer3D {
   animate() {
     requestAnimationFrame(() => this.animate());
     
-    // AUTO ZOOM-OUT AT TOP AND BOTTOM BOUNDARIES (VERY SMOOTH)
-    // Trigger ONLY when car is VERY CLOSE to top or bottom edges
-    // NO auto zoom-out for: left, right, or normal front view
+    // AUTO ZOOM-OUT - SMART BOUNDARY DETECTION
+    // Triggers when:
+    // 1. Top view (looking down)
+    // 2. Bottom view (looking up)  
+    // 3. Front view when car touches bottom buttons
+    // NO auto zoom for: left, right, or side views
     if (this.carModel && this.carModel.visible) {
+      // Calculate camera angle relative to car
+      const cameraDirection = new THREE.Vector3();
+      this.camera.getWorldDirection(cameraDirection);
+      
+      // Get vertical angle (Y component)
+      const verticalAngle = cameraDirection.y;
+      
+      // Get horizontal angle (Z component for front/back detection)
+      const horizontalAngle = Math.abs(cameraDirection.z);
+      
+      // Define view types
+      const isTopView = verticalAngle < -0.5;  // Looking down from above
+      const isBottomView = verticalAngle > 0.5;  // Looking up from below
+      const isFrontOrBackView = horizontalAngle > 0.7;  // Looking at front or back
+      
       // Get car bounding box in screen space
       const box = new THREE.Box3().setFromObject(this.carModel);
-      
-      // Project BOTH min and max bounds to screen coordinates
       const min = box.min.clone().project(this.camera);
       const max = box.max.clone().project(this.camera);
       
-      // Check BOTTOM boundary - ONLY when very close to bottom edge
-      // Use 0.7 margin - triggers much earlier to completely prevent any clipping
-      const bottomBoundary = 0.7;
+      // BOTTOM boundary - EARLIER trigger to prevent bumper clipping
+      // Reduced from 0.95 to 0.85 for earlier detection
+      const bottomBoundary = 0.85;  // Triggers earlier!
       const touchingBottom = min.y < -bottomBoundary || max.y < -bottomBoundary;
       
-      // Check TOP boundary - ONLY when very close to top edge
-      // Use 0.85 margin - triggers earlier to prevent clipping
-      const topBoundary = 0.85;
+      // TOP boundary
+      const topBoundary = 0.90;
       const touchingTop = min.y > topBoundary || max.y > topBoundary;
       
-      // NO checks for: left, right, normal front view - ONLY extreme top/bottom
+      // SMART TRIGGER LOGIC:
+      // - Top/Bottom views: Always check boundaries
+      // - Front/Back views: Only check bottom boundary (for bumper protection)
+      // - Side views: NO auto-zoom
+      const shouldCheckBoundaries = isTopView || isBottomView || (isFrontOrBackView && touchingBottom);
       
-      if (touchingBottom || touchingTop) {
-        // Automatically zoom out EXTREMELY SMOOTHLY
-        // Slower zoom speed for smoother feel
+      if (shouldCheckBoundaries && (touchingBottom || touchingTop)) {
+        // Automatically zoom out SMOOTHLY
         const currentDistance = this.camera.position.distanceTo(this.controls.target);
-        const targetDistance = Math.min(currentDistance * 1.05, this.controls.maxDistance);
+        const targetDistance = Math.min(currentDistance * 1.08, this.controls.maxDistance);
         
-        // Very low lerp factor for extremely smooth, gradual movement
-        const lerpFactor = 0.2; // Even lower = even smoother, butter-smooth movement
+        // Smooth lerp for butter-smooth movement
+        const lerpFactor = 0.2;
         const newDistance = currentDistance + (targetDistance - currentDistance) * lerpFactor;
         
         // Smoothly move camera back

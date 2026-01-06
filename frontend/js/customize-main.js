@@ -122,9 +122,9 @@ function getFallbackCarData(carParam) {
   const carModel = 'assets/models/2017_chevrolet_camaro_ss.glb';
   
   const fallbackData = {
-    'bmw-m5-cs': { name: 'BMW M5 CS', year: '2021', basePrice: 142000, modelPath: 'assets/models/bmw_m5_cs.glb' },
+    'bmw-m5-cs': { name: 'BMW M5 CS', year: '2021', basePrice: 142000, modelPath: 'assets/models/bmw_m5_cs_wheels.glb' },
     'bmw-m8': { name: 'BMW M8 Competition Coupé', year: '2020', basePrice: 146000, modelPath: 'assets/models/2020_bmw_m8_competition_coupe.glb' },
-    'bmw-m3': { name: 'BMW M5 CS', year: '2021', basePrice: 142000, modelPath: 'assets/models/bmw_m5_cs.glb' },
+    'bmw-m3': { name: 'BMW M5 CS', year: '2021', basePrice: 142000, modelPath: 'assets/models/bmw_m5_cs_wheels.glb' },
     'bmw-m3-e30': { name: 'BMW M3 E30', year: '1991', basePrice: 45000, modelPath: carModel },
     'porsche-911': { name: 'Porsche 911', year: '2017', basePrice: 120000, modelPath: carModel },
     'audi-r8': { name: 'Audi R8', year: '2020', basePrice: 150000, modelPath: carModel },
@@ -413,23 +413,70 @@ async function togglePart(category, index) {
   if (isSelected) {
     // Remove part
     CustomizationState.removePart(part.category);
+    
+    // ═══════════════════════════════════════════════════════════
+    // RIM VISIBILITY TOGGLE - Restore original rims
+    // ═══════════════════════════════════════════════════════════
+    if (category === 'wheels') {
+      console.log('🛞 Restoring original rims');
+      
+      if (viewer3D && viewer3D.partsManager) {
+        try {
+          viewer3D.partsManager.restoreOriginalRims();
+          console.log('✅ Original rims restored!');
+        } catch (error) {
+          console.error('❌ Rim restore failed:', error);
+        }
+      }
+    }
   } else {
     // Add part (replaces existing part in same category)
     CustomizationState.setPart(part);
     
     // ═══════════════════════════════════════════════════════════
-    // WHEEL REPLACEMENT - SIMPLE VERSION
+    // RIM SELECTION SYSTEM - Map wheel options to specific rims
     // ═══════════════════════════════════════════════════════════
-    // If first wheel option clicked, replace wheels
-    if (category === 'wheels' && index === 0) {
-      console.log('🛞 Wheel replacement triggered');
+    if (category === 'wheels') {
+      console.log('🛞 Changing rims based on wheel selection:', part.name);
       
       if (viewer3D && viewer3D.partsManager) {
         try {
-          await viewer3D.partsManager.changeWheels('assets/parts/wheels/sport_wheel_01.glb');
-          console.log('✅ Wheels replaced!');
+          // Map wheel options to rim designs
+          // Each wheel option corresponds to a specific rim in Blender
+          const rimMapping = {
+            'Sport Wheels 18"': 'new_01',      // RL_RIM_NEW (first new rim)
+            'Racing Wheels 19"': 'new_02',     // RL_RIM_NEW_01 (second new rim)
+            'Chrome Wheels 20"': 'new_03',     // RL_RIM_NEW_02 (third new rim)
+            'Carbon Fiber Wheels': 'new_04',   // RL_RIM_NEW_03 (fourth new rim)
+            'Forged Alloy Wheels': 'new_05'    // RL_RIM_NEW_04 (fifth new rim)
+          };
+          
+          const rimOption = rimMapping[part.name];
+          
+          if (rimOption) {
+            // Check if this rim option is available
+            const availableOptions = viewer3D.partsManager.getAvailableRimOptions();
+            
+            if (availableOptions.includes(rimOption)) {
+              viewer3D.partsManager.changeRims(rimOption);
+              console.log(`✅ Changed to rim: ${rimOption} (${part.name})`);
+            } else {
+              console.warn(`⚠️ Rim option ${rimOption} not available in model`);
+              console.log(`   Available options: ${availableOptions.join(', ')}`);
+              console.log(`   Falling back to first available new rim`);
+              
+              // Fallback: Use first available new rim
+              const firstNewRim = availableOptions.find(opt => opt.startsWith('new_'));
+              if (firstNewRim) {
+                viewer3D.partsManager.changeRims(firstNewRim);
+                console.log(`✅ Changed to fallback rim: ${firstNewRim}`);
+              }
+            }
+          } else {
+            console.warn(`⚠️ No rim mapping found for: ${part.name}`);
+          }
         } catch (error) {
-          console.error('❌ Wheel replacement failed:', error);
+          console.error('❌ Rim change failed:', error);
         }
       }
     }

@@ -1,12 +1,16 @@
 // ═══════════════════════════════════════════════════════════
-// WHEEL SWAP TEST FUNCTION
+// RIM CYCLING TEST FUNCTION
 // ═══════════════════════════════════════════════════════════
 
 /**
- * Test wheel change functionality
+ * Test rim cycling functionality
+ * Click 1: original → new_01
+ * Click 2: new_01 → new_02
+ * Click 3: new_02 → new_03
+ * etc.
  */
 async function testWheelChange() {
-  console.log('\n🛞 ===== TESTING WHEEL CHANGE =====');
+  console.log('\n🛞 ===== TESTING RIM CYCLING =====');
   
   if (!viewer3D) {
     alert('❌ 3D Viewer not ready. Please wait for page to load.');
@@ -19,31 +23,35 @@ async function testWheelChange() {
   }
   
   try {
-    console.log('Changing wheels to: assets/parts/wheels/sport_wheel_01.glb');
+    const currentOption = viewer3D.partsManager.getCurrentRimOption();
+    const availableOptions = viewer3D.partsManager.getAvailableRimOptions();
     
-    // Change wheels using the downloaded model
-    await viewer3D.partsManager.changeWheels('assets/parts/wheels/sport_wheel_01.glb');
+    console.log(`Current rim: ${currentOption}`);
+    console.log(`Available rims: ${availableOptions.join(', ')}`);
     
-    alert('✅ Wheels changed successfully!\n\nCheck the car - wheels should be different now!');
+    // Cycle to next rim option
+    const nextOption = viewer3D.partsManager.nextRimOption();
+    
+    alert(`✅ Rim changed successfully!\n\nPrevious: ${currentOption}\nCurrent: ${nextOption}\n\nClick again to cycle to next rim!`);
     
   } catch (error) {
-    console.error('❌ Failed to change wheels:', error);
-    alert('❌ Failed to change wheels.\n\nError: ' + error.message + '\n\nCheck console (F12) for details.');
+    console.error('❌ Failed to change rims:', error);
+    alert('❌ Failed to change rims.\n\nError: ' + error.message + '\n\nCheck console (F12) for details.');
   }
 }
 
 /**
- * Restore original wheels
+ * Restore original rims
  */
 function restoreWheels() {
-  console.log('🔄 Restoring original wheels...');
+  console.log('🔄 Restoring original rims...');
   
   if (viewer3D && viewer3D.partsManager) {
-    viewer3D.partsManager.restoreOriginalWheels();
-    alert('✅ Original wheels restored!');
+    viewer3D.partsManager.restoreOriginalRims();
+    alert('✅ Original rims restored!');
   } else {
     alert('❌ Parts Manager not ready.');
   }
 }
 
-console.log('✅ Wheel test functions loaded');
+console.log('✅ Rim cycling test functions loaded (Multi-Rim System)');
